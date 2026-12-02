@@ -15,7 +15,7 @@ describe('getChildTeams', () => {
             vi.fn().mockRejectedValue(Object.assign(new Error('Not Found'), { status: 404 })),
         );
 
-        await expect(githubModel.getChildTeams('apify-store', 'store-engineering')).resolves.toBeNull();
+        await expect(githubModel.getChildTeams('apify-store', 'product-engineering')).resolves.toBeNull();
     });
 
     test('rethrows errors other than a missing parent team', async () => {
@@ -23,7 +23,7 @@ describe('getChildTeams', () => {
             vi.fn().mockRejectedValue(Object.assign(new Error('Resource not accessible'), { status: 403 })),
         );
 
-        await expect(githubModel.getChildTeams('apify-store', 'store-engineering')).rejects.toThrow(
+        await expect(githubModel.getChildTeams('apify-store', 'product-engineering')).rejects.toThrow(
             'Resource not accessible',
         );
     });

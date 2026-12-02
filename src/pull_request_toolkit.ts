@@ -6,7 +6,7 @@ import {
     KNOWN_BOT_USERS,
     LABELS,
     MANUAL_REFERENCE_LIMIT_ERROR_MESSAGE,
-    PARENT_TEAM_SLUGS,
+    PARENT_TEAM_SLUG,
     TEAM_LABEL_PREFIX,
     TEAM_NAME_TO_LABEL,
     TEAM_NAME_TO_PROJECT_TITLE,
@@ -151,15 +151,14 @@ export class PullRequestToolkit {
     }
 
     /**
-     * Finds whether the user is a member of any child team of the parent teams and returns the name of that team.
+     * Finds whether the user is a member of any child team of the parent team and returns the name of that team.
+     * In an organization without the parent team, any team of the organization counts.
      */
     public async findUsersChildTeamName(userLogin: string): Promise<string | null> {
-        const childTeams = [];
-        for (const parentTeamSlug of PARENT_TEAM_SLUGS) {
-            const parentsChildTeams = await this.githubModel.getChildTeams(this.pullRequestRepoOwner, parentTeamSlug);
-            childTeams.push(...(parentsChildTeams ?? []));
-        }
-        if (!childTeams.length) throw new Error(`No child teams found in ${PARENT_TEAM_SLUGS.join(', ')} teams!`);
+        const childTeams =
+            (await this.githubModel.getChildTeams(this.pullRequestRepoOwner, PARENT_TEAM_SLUG)) ??
+            (await this.githubModel.getTeams(this.pullRequestRepoOwner));
+        if (!childTeams.length) throw new Error(`No teams found in the ${this.pullRequestRepoOwner} organization!`);
 
         let teamName = null;
         for (const childTeam of childTeams) {

@@ -54,6 +54,16 @@ export class GitHubModel {
     }
 
     /**
+     * Fetches all teams in an organization.
+     */
+    public async getTeams(org: string) {
+        return await this.octokit.paginate(this.octokit.rest.teams.list, {
+            org,
+            per_page: 100,
+        });
+    }
+
+    /**
      * Fetches the members of the given team in an organization.
      */
     public async getTeamMembers(org: string, teamSlug: string) {

@@ -3,7 +3,6 @@ import {
     LINKING_CHECK_RETRIES,
     LINKING_CHECK_DELAY_MILLIS,
     MAX_COMMITS_WITHOUT_WARNING,
-    PARENT_TEAM_SLUGS,
     SKIP_LINKING_AND_ESTIMATE_CHECKS_FOR_TEAMS,
     STATUS_FIELD_VALUES,
 } from './consts.ts';
@@ -129,9 +128,7 @@ export async function main({
 
         const teamName = await pullRequestToolkit.findUsersChildTeamName(pullRequestHumanCreator);
         if (!teamName) {
-            core.info(
-                `User ${pullRequestHumanCreator} is not a member of any ${PARENT_TEAM_SLUGS.join(' or ')} team. Skipping toolkit action.`,
-            );
+            core.info(`User ${pullRequestHumanCreator} is not a member of any team. Skipping toolkit action.`);
             return;
         }
         core.info(`User ${pullRequestHumanCreator} belongs to ${teamName} team.`);
