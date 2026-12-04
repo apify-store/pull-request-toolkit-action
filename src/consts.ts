@@ -1,4 +1,5 @@
-export const PARENT_TEAM_SLUGS: readonly string[] = ['product-engineering', 'store-engineering'];
+// In an organization with this team, only its child teams are considered, otherwise all teams of the organization are.
+export const PARENT_TEAM_SLUG = 'product-engineering';
 
 export const LABELS = {
     ADHOC: 'adhoc',

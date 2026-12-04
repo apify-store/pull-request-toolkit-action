@@ -198,15 +198,13 @@ describe('linkIssuesMentionedInPullRequestBody', () => {
 
 describe('findUsersChildTeamName', () => {
     function makeTeamsGithubModel(
-        childTeamsByParentSlug: Record<string, { slug: string; name: string }[] | null>,
+        childTeams: { slug: string; name: string }[] | null,
+        orgTeams: { slug: string; name: string }[],
         memberLoginsByTeamSlug: Record<string, string[]>,
     ) {
         return makeGithubModel({
-            getChildTeams: vi
-                .fn()
-                .mockImplementation((_org: string, parentTeamSlug: string) =>
-                    Promise.resolve(childTeamsByParentSlug[parentTeamSlug] ?? null),
-                ),
+            getChildTeams: vi.fn().mockResolvedValue(childTeams),
+            getTeams: vi.fn().mockResolvedValue(orgTeams),
             getTeamMembers: vi
                 .fn()
                 .mockImplementation((_org: string, teamSlug: string) =>
@@ -215,19 +213,33 @@ describe('findUsersChildTeamName', () => {
         });
     }
 
-    test('finds the team in a store-engineering child team when product-engineering does not exist', async () => {
+    test('finds the team among the product-engineering child teams', async () => {
         const githubModel = makeTeamsGithubModel(
-            { 'product-engineering': null, 'store-engineering': [{ slug: 'store', name: 'Store' }] },
-            { store: ['alice'] },
+            [{ slug: 'infra', name: 'Infrastructure' }],
+            [{ slug: 'other', name: 'Other' }],
+            { infra: ['alice'], other: ['alice'] },
         );
+
+        await expect(makeToolkit(githubModel).findUsersChildTeamName('alice')).resolves.toBe('Infrastructure');
+        expect(githubModel.getTeams).not.toHaveBeenCalled();
+    });
+
+    test('finds the team among all teams of an organization without product-engineering', async () => {
+        const githubModel = makeTeamsGithubModel(null, [{ slug: 'store', name: 'Store' }], { store: ['alice'] });
 
         await expect(makeToolkit(githubModel).findUsersChildTeamName('alice')).resolves.toBe('Store');
     });
 
-    test('fails when none of the parent teams has any child teams', async () => {
-        const githubModel = makeTeamsGithubModel({ 'product-engineering': null, 'store-engineering': [] }, {});
+    test('returns null when the user is in none of the teams', async () => {
+        const githubModel = makeTeamsGithubModel(null, [{ slug: 'store', name: 'Store' }], { store: ['bob'] });
 
-        await expect(makeToolkit(githubModel).findUsersChildTeamName('alice')).rejects.toThrow('No child teams found');
+        await expect(makeToolkit(githubModel).findUsersChildTeamName('alice')).resolves.toBeNull();
+    });
+
+    test('fails when the organization has no teams', async () => {
+        const githubModel = makeTeamsGithubModel(null, [], {});
+
+        await expect(makeToolkit(githubModel).findUsersChildTeamName('alice')).rejects.toThrow('No teams found');
     });
 });
 
